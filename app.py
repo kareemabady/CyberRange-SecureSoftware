@@ -357,8 +357,17 @@ def api_me():
 @app.route("/api/challenge/<int:cid>")
 @login_required
 def api_challenge(cid):
-    c=db().execute("SELECT * FROM challenges WHERE id=?",(cid,)).fetchone()
-    if not c: abort(404)
+    c = db().execute(
+        """SELECT id, competition_id, title, category, description, points, hint, file_name, is_published
+           FROM challenges WHERE id=?""",
+        (cid,)
+    ).fetchone()
+    if not c:
+        abort(404)
+    if not c["is_published"]:
+        user = db().execute("SELECT role FROM users WHERE id=?", (session["user_id"],)).fetchone()
+        if not user or user["role"] not in ("admin", "author"):
+            abort(404)
     return jsonify(dict(c))
 
 @app.route("/api/team/<int:tid>/activity")
