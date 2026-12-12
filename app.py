@@ -1,14 +1,28 @@
-import os, sqlite3, time
+import os, sqlite3, time, secrets
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, send_from_directory, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
 app.config["DATABASE"] = os.path.join(app.root_path, "instance", "cyberrange.sqlite")
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "instance", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+_env_secret = os.environ.get("SECRET_KEY", "").strip()
+if not _env_secret or _env_secret == "cyberrange-dev-secret-change-me":
+    _secret_file = os.path.join(app.root_path, "instance", ".secret_key")
+    if os.path.exists(_secret_file):
+        with open(_secret_file, "r", encoding="utf-8") as sf:
+            _env_secret = sf.read().strip()
+    if not _env_secret:
+        _env_secret = secrets.token_hex(32)
+        with open(_secret_file, "w", encoding="utf-8") as sf:
+            sf.write(_env_secret)
+
+app.config["SECRET_KEY"] = _env_secret
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 LAYOUT = """
 <!doctype html><html><head><title>CyberRange CTF</title>
