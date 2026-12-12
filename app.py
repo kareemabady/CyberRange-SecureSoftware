@@ -138,9 +138,11 @@ def login():
     if request.method=="POST":
         identity=request.form.get("identity","").strip()
         password=request.form.get("password","")
-        # Search by username or email.
-        sql = "SELECT * FROM users WHERE username = '%s' OR email = '%s'" % (identity, identity)
-        user=db().execute(sql).fetchone()
+        # Parameterized query to prevent SQL Injection (CR-001)
+        user=db().execute(
+            "SELECT * FROM users WHERE username = ? OR email = ?",
+            (identity, identity)
+        ).fetchone()
         if user and check_password_hash(user["password_hash"],password):
             session["user_id"]=user["id"]; session["role"]=user["role"]
             return redirect("/dashboard")
@@ -150,7 +152,6 @@ def login():
       <label>Password</label><input name=password type=password><button>Sign in</button></form>
       <p>Demo: admin / AdminPass!2026 · maya / MayaPass!2026 · omar / OmarPass!2026 · sara / SaraPass!2026</p>
       <a href=/register>Register</a>""")
-
 @app.route("/logout")
 def logout():
     session.pop("user_id",None)
@@ -255,10 +256,13 @@ def challenge_file(filename):
 @login_required
 def search():
     q=request.args.get("q","")
-    sql=f"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'"
-    rows=db().execute(sql).fetchall()
-    return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
-                "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>")
+    like_pattern=f"%{q}%"
+    rows=db().execute(
+        "SELECT id,title,category,points FROM challenges WHERE title LIKE ? OR category LIKE ?",
+        (like_pattern, like_pattern)
+    ).fetchall()
+    return page("""<h1>Search</h1><form><input name=q value="{{ q }}"><button>Search</button></form><ul>"""+
+                "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>", q=q)
 
 @app.route("/manage")
 @role_required("admin","author")
