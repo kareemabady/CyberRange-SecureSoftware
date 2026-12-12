@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-12 19:38:13 UTC",
+    "base_ref": "origin/main",
+    "head_ref": "HEAD",
+    "diff_summary": "Parsed diff between origin/main and HEAD (0 file(s)).",
+    "human_in_the_loop": "Required \u2014 Agent never modifies, commits, or merges code."
+  },
+  "scanner_statuses": {
+    "bandit": {
+      "status": "Skipped",
+      "details": "No Python files modified in PR."
+    },
+    "pip-audit": {
+      "status": "Completed",
+      "details": "Dependency audit completed successfully."
+    },
+    "semgrep": {
+      "status": "Skipped",
+      "details": "No existing target files to scan."
+    },
+    "cyberrange-ast": {
+      "status": "Completed",
+      "details": "Analyzed 0 file(s) with CyberRange rules."
+    }
+  },
+  "summary": {
+    "total_correlated_findings": 0,
+    "actionable_findings": 0,
+    "suppressed_false_positives": 0
+  },
+  "findings": []
+}
