@@ -1,0 +1,46 @@
+name: AI-Assisted PR Security Review Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  security-review:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install security scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit pip-audit
+
+      - name: Run PR Security Review Agent (Read-Only Advisory)
+        run: |
+          python -m security_agent.agent \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --output-dir security_reports
+
+      - name: Publish Report to PR Job Summary
+        run: cat security_reports/security_review.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Security Reports Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-review-reports
+          path: security_reports/

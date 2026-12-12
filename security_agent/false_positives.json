@@ -1,0 +1,22 @@
+{
+  "reviewed_false_positives": [
+    {
+      "fingerprint": "B101:tests/",
+      "rule_id": "B101",
+      "file_scope": "tests/",
+      "reason": "Use of assert statements is standard and expected inside pytest regression test suites.",
+      "approved_by": "kareemabady (Security Lead)",
+      "approved_at": "2026-12-12",
+      "status": "Human-Approved False Positive"
+    },
+    {
+      "fingerprint": "B105:app.py:DUMMY_TOKEN",
+      "rule_id": "B105",
+      "file_scope": "tests/conftest.py",
+      "reason": "Isolated ephemeral test secret used strictly in local pytest memory fixtures.",
+      "approved_by": "kareemabady (Security Lead)",
+      "approved_at": "2026-12-12",
+      "status": "Human-Approved False Positive"
+    }
+  ]
+}
