@@ -205,10 +205,10 @@ def competition(cid):
     comp=db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
     if not comp: abort(404)
     rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
-    body=f"<h1>{comp['name']}</h1><p>{comp['description']}</p>"
-    for c in rows:
-        body+=f"<div class=card><h3>{c['title']}</h3><p>{c['category']} · {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>"
-    return page(body)
+    return page("""<h1>{{ comp.name }}</h1><p>{{ comp.description }}</p>
+      {% for c in challenges %}
+      <div class=card><h3>{{ c.title }}</h3><p>{{ c.category }} · {{ c.points }} points</p><p>{{ c.description }}</p><a href="/challenge/{{ c.id }}">Open challenge</a></div>
+      {% endfor %}""", comp=comp, challenges=rows)
 
 @app.route("/challenge/<int:challenge_id>")
 @login_required
@@ -216,7 +216,7 @@ def challenge(challenge_id):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
     if not c: abort(404)
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
-      <div class=card>{{c.description|safe}}</div>
+      <div class=card>{{c.description}}</div>
       <details><summary>Hint</summary><p>{{c.hint}}</p></details>
       {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
       <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
