@@ -1,7 +1,8 @@
 import os, sqlite3
 from functools import wraps
-from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
+from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, send_from_directory, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
@@ -245,12 +246,19 @@ def profile():
     return page("""<h1>Profile</h1><form method=post><label>Email</label><input name=email value="{{u.email}}">
       <label>Role preference</label><input name=role value="{{u.role}}"><button>Save</button></form>""",u=u)
 
+ALLOWED_EXTENSIONS = {".txt", ".pdf", ".png", ".jpg", ".jpeg", ".zip", ".pcap", ".json", ".csv"}
+
 @app.route("/challenge-file/<path:filename>")
 @login_required
 def challenge_file(filename):
-    path=os.path.join(app.config["UPLOAD_FOLDER"],filename)
-    if not os.path.exists(path): abort(404)
-    return send_file(path,as_attachment=True)
+    safe_name = secure_filename(filename)
+    if not safe_name or safe_name != filename:
+        abort(400)
+    upload_dir = os.path.realpath(app.config["UPLOAD_FOLDER"])
+    target_path = os.path.realpath(os.path.join(upload_dir, safe_name))
+    if not target_path.startswith(upload_dir + os.sep) or not os.path.isfile(target_path):
+        abort(404)
+    return send_from_directory(upload_dir, safe_name, as_attachment=True)
 
 @app.route("/search")
 @login_required
@@ -277,8 +285,13 @@ def new_challenge():
     if request.method=="POST":
         f=request.files.get("file"); filename=None
         if f and f.filename:
-            filename=f.filename
-            f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
+            safe_name = secure_filename(f.filename)
+            ext = os.path.splitext(safe_name)[1].lower()
+            if not safe_name or ext not in ALLOWED_EXTENSIONS:
+                flash("Invalid or unsupported file type.")
+                return redirect("/manage/new")
+            filename = safe_name
+            f.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
         db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
           VALUES(1,?,?,?,?,?,?,?,1)""",
           (request.form.get("title"),request.form.get("category"),request.form.get("description"),
