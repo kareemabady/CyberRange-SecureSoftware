@@ -1,4 +1,4 @@
-import os, sqlite3
+import os, sqlite3, time
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, send_from_directory, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -136,25 +136,40 @@ def register():
       Username<input name=username><Email><input name=email><label>Password</label><input name=password type=password>
       <button>Create account</button></form>""")
 
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_WINDOW_SECONDS = 60
+FAILED_LOGINS = {}
+
 @app.route("/login", methods=["GET","POST"])
 def login():
+    status = 200
     if request.method=="POST":
-        identity=request.form.get("identity","").strip()
-        password=request.form.get("password","")
-        # Parameterized query to prevent SQL Injection (CR-001)
-        user=db().execute(
-            "SELECT * FROM users WHERE username = ? OR email = ?",
-            (identity, identity)
-        ).fetchone()
-        if user and check_password_hash(user["password_hash"],password):
-            session["user_id"]=user["id"]; session["role"]=user["role"]
-            return redirect("/dashboard")
-        flash("Invalid credentials.")
+        client_ip = request.remote_addr or "unknown"
+        now = time.time()
+        attempts = [t for t in FAILED_LOGINS.get(client_ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+        FAILED_LOGINS[client_ip] = attempts
+        if len(attempts) >= MAX_LOGIN_ATTEMPTS:
+            flash("Too many failed login attempts. Please try again later.")
+            status = 429
+        else:
+            identity=request.form.get("identity","").strip()
+            password=request.form.get("password","")
+            # Parameterized query to prevent SQL Injection (CR-001)
+            user=db().execute(
+                "SELECT * FROM users WHERE username = ? OR email = ?",
+                (identity, identity)
+            ).fetchone()
+            if user and check_password_hash(user["password_hash"],password):
+                FAILED_LOGINS.pop(client_ip, None)
+                session["user_id"]=user["id"]; session["role"]=user["role"]
+                return redirect("/dashboard")
+            FAILED_LOGINS.setdefault(client_ip, []).append(now)
+            flash("Invalid credentials.")
     return page("""<h1>Sign in to CyberRange</h1><form method=post>
       <label>Username or email</label><input name=identity>
       <label>Password</label><input name=password type=password><button>Sign in</button></form>
       <p>Demo: admin / AdminPass!2026 · maya / MayaPass!2026 · omar / OmarPass!2026 · sara / SaraPass!2026</p>
-      <a href=/register>Register</a>""")
+      <a href=/register>Register</a>"""), status
 @app.route("/logout")
 def logout():
     session.pop("user_id",None)
