@@ -275,14 +275,28 @@ def join_team():
 @login_required
 def profile():
     if request.method=="POST":
-        role=request.form.get("role"); email=request.form.get("email","")
-        if role: db().execute("UPDATE users SET role=? WHERE id=?",(role,session["user_id"]))
-        db().execute("UPDATE users SET email=? WHERE id=?",(email,session["user_id"]))
-        db().commit(); flash("Profile updated."); return redirect("/profile")
-    u=db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
-    return page("""<h1>Profile</h1><form method=post><label>Email</label><input name=email value="{{u.email}}">
-      <label>Role preference</label><input name=role value="{{u.role}}"><button>Save</button></form>""",u=u)
+        email=request.form.get("email","").strip()
 
+        db().execute(
+            "UPDATE users SET email=? WHERE id=?",
+            (email,session["user_id"])
+        )
+        db().commit()
+
+        flash("Profile updated.")
+        return redirect("/profile")
+
+    u=db().execute(
+        "SELECT * FROM users WHERE id=?",
+        (session["user_id"],)
+    ).fetchone()
+
+    return page("""<h1>Profile</h1>
+        <form method=post>
+        <label>Email</label>
+        <input name=email value="{{u.email}}">
+        <button>Save</button>
+        </form>""",u=u)
 ALLOWED_EXTENSIONS = {".txt", ".pdf", ".png", ".jpg", ".jpeg", ".zip", ".pcap", ".json", ".csv"}
 
 @app.route("/challenge-file/<path:filename>")
